@@ -29,7 +29,7 @@ services:
     environment:
       DATABASE_URL: postgresql+asyncpg://finselor:finselor_secret@db:5432/finselor_db
       JWT_SECRET_KEY: finselor-dev-secret-key-change-in-production-2024
-      GEMINI_API_KEY:
+      GEMINI_API_KEY: 
       FRONTEND_URL: http://localhost:3000
     depends_on:
       db:
