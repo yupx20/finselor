@@ -51,7 +51,7 @@ export default function DashboardPage() {
     return (
       <div className="flex items-center justify-center h-[60vh]">
         <div className="text-center glass-card p-8">
-          <p className="text-lg mb-2" style={{ color: 'var(--color-expense)' }}>⚠️ {error}</p>
+          <p className="text-lg mb-2" style={{ color: 'var(--color-expense)' }}>{error}</p>
           <button onClick={fetchDashboard} className="btn-primary mt-4">Retry</button>
         </div>
       </div>
@@ -63,9 +63,9 @@ export default function DashboardPage() {
   const { summary, income_breakdown, expense_breakdown, recent_transactions } = data;
 
   const barChartData = [
-    { name: "Income", value: Number(summary.total_income), fill: "#10B981" },
-    { name: "Expenses", value: Number(summary.total_expense), fill: "#F43F5E" },
-    { name: "Surplus", value: Number(summary.surplus), fill: "#3B82F6" },
+    { name: "Income", value: Number(summary.total_income), fill: "#5B8C5A" },
+    { name: "Expenses", value: Number(summary.total_expense), fill: "#C0524D" },
+    { name: "Surplus", value: Number(summary.surplus), fill: "#6B8FA3" },
   ];
 
   return (
@@ -90,7 +90,7 @@ export default function DashboardPage() {
           <div className="flex items-center justify-between mb-3">
             <span className="text-sm font-medium" style={{ color: 'var(--color-text-secondary)' }}>Total Income</span>
             <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ background: 'var(--color-income-bg)' }}>
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#10B981" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#5B8C5A" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <polyline points="23 6 13.5 15.5 8.5 10.5 1 18" /><polyline points="17 6 23 6 23 12" />
               </svg>
             </div>
@@ -105,7 +105,7 @@ export default function DashboardPage() {
           <div className="flex items-center justify-between mb-3">
             <span className="text-sm font-medium" style={{ color: 'var(--color-text-secondary)' }}>Total Expenses</span>
             <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ background: 'var(--color-expense-bg)' }}>
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#F43F5E" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#C0524D" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <polyline points="23 18 13.5 8.5 8.5 13.5 1 6" /><polyline points="17 18 23 18 23 12" />
               </svg>
             </div>
@@ -120,7 +120,7 @@ export default function DashboardPage() {
           <div className="flex items-center justify-between mb-3">
             <span className="text-sm font-medium" style={{ color: 'var(--color-text-secondary)' }}>Monthly Surplus</span>
             <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ background: 'var(--color-accent-glow)' }}>
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#3B82F6" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#6B8FA3" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
               </svg>
             </div>
@@ -139,15 +139,15 @@ export default function DashboardPage() {
           <div className="h-64">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={barChartData} barSize={48}>
-                <CartesianGrid strokeDasharray="3 3" stroke="rgba(51,65,85,0.3)" />
-                <XAxis dataKey="name" tick={{ fill: '#94A3B8', fontSize: 12 }} axisLine={false} />
-                <YAxis tick={{ fill: '#94A3B8', fontSize: 12 }} axisLine={false} tickFormatter={(v) => formatCompact(v)} />
+                <CartesianGrid strokeDasharray="3 3" stroke="rgba(0,0,0,0.06)" />
+                <XAxis dataKey="name" tick={{ fill: '#6B6B6B', fontSize: 12 }} axisLine={false} />
+                <YAxis tick={{ fill: '#6B6B6B', fontSize: 12 }} axisLine={false} tickFormatter={(v) => formatCompact(v)} />
                 <Tooltip
                   contentStyle={{
-                    background: '#1E293B',
-                    border: '1px solid rgba(51,65,85,0.5)',
+                    background: '#FFFFFF',
+                    border: '1px solid rgba(0,0,0,0.08)',
                     borderRadius: 10,
-                    color: '#F1F5F9',
+                    color: '#2C2C2C',
                   }}
                   formatter={(value: any) => [formatCurrency(Number(value)), ""]}
                 />
@@ -166,7 +166,7 @@ export default function DashboardPage() {
           <h2 className="text-lg font-semibold mb-4">Expense Breakdown</h2>
           {expense_breakdown.length > 0 ? (
             <div className="flex items-center gap-4">
-              <div className="w-48 h-48 flex-shrink-0">
+              <div className="w-48 h-48 shrink-0">
                 <ResponsiveContainer width="100%" height="100%">
                   <PieChart>
                     <Pie
@@ -185,10 +185,10 @@ export default function DashboardPage() {
                     </Pie>
                     <Tooltip
                       contentStyle={{
-                        background: '#1E293B',
-                        border: '1px solid rgba(51,65,85,0.5)',
+                        background: '#FFFFFF',
+                        border: '1px solid rgba(0,0,0,0.08)',
                         borderRadius: 10,
-                        color: '#F1F5F9',
+                        color: '#2C2C2C',
                       }}
                       formatter={(value: any) => [formatCurrency(Number(value)), ""]}
                     />
@@ -225,7 +225,7 @@ export default function DashboardPage() {
           <div className="space-y-3">
             {recent_transactions.map((trx) => (
               <div key={trx.id} className="flex items-center gap-4 p-3 rounded-xl transition-colors" style={{ background: 'transparent' }}
-                onMouseEnter={(e) => e.currentTarget.style.background = 'rgba(30,41,59,0.5)'}
+                onMouseEnter={(e) => e.currentTarget.style.background = 'var(--color-surface-100)'}
                 onMouseLeave={(e) => e.currentTarget.style.background = 'transparent'}
               >
                 <div
@@ -235,9 +235,9 @@ export default function DashboardPage() {
                   }}
                 >
                   {trx.category.trx_type === "INCOME" ? (
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#10B981" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18" /></svg>
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5B8C5A" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18" /></svg>
                   ) : (
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F43F5E" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="23 18 13.5 8.5 8.5 13.5 1 6" /></svg>
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#C0524D" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="23 18 13.5 8.5 8.5 13.5 1 6" /></svg>
                   )}
                 </div>
                 <div className="flex-1 min-w-0">

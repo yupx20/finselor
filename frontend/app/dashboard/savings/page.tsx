@@ -154,7 +154,7 @@ export default function SavingsPage() {
       {/* Goals Grid */}
       {goals.length === 0 ? (
         <div className="glass-card p-12 text-center">
-          <div className="text-6xl mb-4">🎯</div>
+          <div className="mb-4"><svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="var(--color-accent)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="mx-auto"><circle cx="12" cy="12" r="10" /><path d="M8 14s1.5 2 4 2 4-2 4-2" /><line x1="9" y1="9" x2="9.01" y2="9" /><line x1="15" y1="9" x2="15.01" y2="9" /></svg></div>
           <p className="text-lg mb-2">No savings goals yet</p>
           <p className="text-sm mb-6" style={{ color: 'var(--color-text-muted)' }}>
             Set your first financial target to start saving!
@@ -217,7 +217,7 @@ export default function SavingsPage() {
               <div className="text-center text-sm mb-4 p-2 rounded-lg" style={{ background: 'var(--color-surface-100)', color: 'var(--color-text-secondary)' }}>
                 {Number(goal.target_amount) - Number(goal.current_amount) > 0
                   ? `${formatCurrency(Number(goal.target_amount) - Number(goal.current_amount))} remaining`
-                  : "🎉 Goal achieved!"}
+                  : "Goal achieved!"}
               </div>
 
               {/* Actions */}

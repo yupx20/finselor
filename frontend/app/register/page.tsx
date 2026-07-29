@@ -35,31 +35,24 @@ export default function RegisterPage() {
       value: "Conservative",
       label: "Conservative",
       desc: "Low risk, stable returns",
-      icon: "🛡️",
-      color: "#10B981",
+      color: "#5B8C5A",
     },
     {
       value: "Moderate",
       label: "Moderate",
       desc: "Balanced risk and growth",
-      icon: "⚖️",
-      color: "#3B82F6",
+      color: "#6B8FA3",
     },
     {
       value: "Aggressive",
       label: "Aggressive",
       desc: "High risk, high potential",
-      icon: "🚀",
-      color: "#F43F5E",
+      color: "#C0524D",
     },
   ];
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-4 py-8" style={{ background: 'linear-gradient(135deg, #0B1121 0%, #1E293B 50%, #0F172A 100%)' }}>
-      {/* Decorative orbs */}
-      <div className="fixed top-20 right-20 w-72 h-72 rounded-full opacity-20 blur-3xl pointer-events-none" style={{ background: 'radial-gradient(circle, #8B5CF6, transparent)' }} />
-      <div className="fixed bottom-20 left-20 w-96 h-96 rounded-full opacity-15 blur-3xl pointer-events-none" style={{ background: 'radial-gradient(circle, #3B82F6, transparent)' }} />
-
+    <div className="min-h-screen flex items-center justify-center px-4 py-8" style={{ background: 'linear-gradient(135deg, #FAFAF7 0%, #F5F3ED 50%, #EBE8E0 100%)' }}>
       <div className="w-full max-w-md animate-fade-in">
         {/* Logo */}
         <div className="text-center mb-8">
@@ -68,7 +61,7 @@ export default function RegisterPage() {
               <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
             </svg>
           </div>
-          <h1 className="text-3xl font-bold" style={{ background: 'var(--gradient-primary)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
+          <h1 className="text-3xl font-bold" style={{ color: 'var(--color-accent)' }}>
             Join Finselor
           </h1>
           <p className="mt-2" style={{ color: 'var(--color-text-secondary)' }}>
@@ -149,11 +142,10 @@ export default function RegisterPage() {
                     onClick={() => setRiskProfile(opt.value)}
                     className="p-3 rounded-xl text-center transition-all duration-200 cursor-pointer"
                     style={{
-                      background: riskProfile === opt.value ? `${opt.color}15` : 'var(--color-surface-100)',
+                      background: riskProfile === opt.value ? `${opt.color}12` : 'var(--color-surface-100)',
                       border: `2px solid ${riskProfile === opt.value ? opt.color : 'var(--color-border)'}`,
                     }}
                   >
-                    <div className="text-xl mb-1">{opt.icon}</div>
                     <div className="text-xs font-semibold" style={{ color: riskProfile === opt.value ? opt.color : 'var(--color-text-primary)' }}>
                       {opt.label}
                     </div>

@@ -40,7 +40,7 @@ export default function AdvisorPage() {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold flex items-center gap-2">
-            <span className="text-2xl">🤖</span> AI Investment Advisor
+            AI Investment Advisor
           </h1>
           <p className="text-sm mt-1" style={{ color: 'var(--color-text-secondary)' }}>
             AI-powered investment allocation based on your surplus and risk profile
@@ -54,11 +54,11 @@ export default function AdvisorPage() {
           className="glass-card p-8 text-center relative overflow-hidden"
           style={{ border: '1px solid var(--color-ai-border)' }}
         >
-          {/* Decorative gradient */}
-          <div className="absolute inset-0 opacity-5" style={{ background: 'radial-gradient(circle at 50% 0%, #8B5CF6, transparent 70%)' }} />
+          {/* Subtle accent line */}
+          <div className="absolute top-0 left-0 right-0 h-1 rounded-t-lg" style={{ background: 'var(--gradient-primary)' }} />
 
           <div className="relative">
-            <div className="text-6xl mb-4">🧠</div>
+            <div className="mb-4"><svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="var(--color-accent)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="mx-auto"><path d="M12 8V4H8" /><rect width="16" height="12" x="4" y="8" rx="2" /><path d="M2 14h2" /><path d="M20 14h2" /><path d="M15 13v2" /><path d="M9 13v2" /></svg></div>
             <h2 className="text-xl font-semibold mb-2">Get AI Investment Advice</h2>
             <p className="text-sm mb-6 max-w-md mx-auto" style={{ color: 'var(--color-text-secondary)' }}>
               Our AI analyzes your monthly surplus and risk profile to recommend optimal asset allocation across mutual funds, stocks, bonds, forex, and cryptocurrency.
@@ -75,8 +75,8 @@ export default function AdvisorPage() {
               disabled={loading}
               className="inline-flex items-center gap-2 px-8 py-3 rounded-xl font-semibold text-white transition-all duration-300 hover:scale-105"
               style={{
-                background: 'linear-gradient(135deg, #8B5CF6, #3B82F6)',
-                boxShadow: '0 0 20px rgba(139, 92, 246, 0.3)',
+                background: 'var(--gradient-primary)',
+                boxShadow: 'var(--shadow-glow-blue)',
               }}
             >
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -86,7 +86,7 @@ export default function AdvisorPage() {
             </button>
 
             <p className="text-xs mt-4" style={{ color: 'var(--color-text-muted)' }}>
-              🔒 Your personal data is never sent to AI — only anonymized surplus and risk profile
+              Your personal data is never sent to AI — only anonymized surplus and risk profile
             </p>
           </div>
         </div>
@@ -165,10 +165,10 @@ export default function AdvisorPage() {
                     </Pie>
                     <Tooltip
                       contentStyle={{
-                        background: '#1E293B',
-                        border: '1px solid rgba(51,65,85,0.5)',
+                        background: '#FFFFFF',
+                        border: '1px solid rgba(0,0,0,0.08)',
                         borderRadius: 10,
-                        color: '#F1F5F9',
+                        color: '#2C2C2C',
                       }}
                       formatter={(value: any, name: any, props: any) => [
                         `${value}% (${formatCurrency(Number(props.payload.amount))})`,
@@ -187,7 +187,7 @@ export default function AdvisorPage() {
                 {data.allocations.map((alloc, i) => (
                   <div key={alloc.asset_class} className="p-3 rounded-xl" style={{ background: 'var(--color-surface-100)' }}>
                     <div className="flex items-center gap-3 mb-2">
-                      <div className="w-4 h-4 rounded-full flex-shrink-0" style={{ background: CHART_COLORS[i % CHART_COLORS.length] }} />
+                      <div className="w-4 h-4 rounded-full shrink-0" style={{ background: CHART_COLORS[i % CHART_COLORS.length] }} />
                       <span className="font-medium flex-1">{alloc.asset_class}</span>
                       <span className="text-sm font-semibold">{alloc.percentage}%</span>
                     </div>
@@ -207,7 +207,7 @@ export default function AdvisorPage() {
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <div className="glass-card p-6">
               <h2 className="text-lg font-semibold mb-3 flex items-center gap-2">
-                <span>📊</span> Market Analysis
+                Market Analysis
               </h2>
               <p className="text-sm leading-relaxed" style={{ color: 'var(--color-text-secondary)' }}>
                 {data.market_analysis}
@@ -216,7 +216,7 @@ export default function AdvisorPage() {
 
             <div className="glass-card p-6">
               <h2 className="text-lg font-semibold mb-3 flex items-center gap-2">
-                <span>⚠️</span> Risk Notes
+                Risk Notes
               </h2>
               <p className="text-sm leading-relaxed" style={{ color: 'var(--color-text-secondary)' }}>
                 {data.risk_notes}

@@ -93,7 +93,7 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
                 <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
               </svg>
             </div>
-            <span className="text-lg font-bold" style={{ background: 'var(--gradient-primary)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
+            <span className="text-lg font-bold" style={{ color: 'var(--color-accent)' }}>
               Finselor
             </span>
           </Link>
@@ -134,7 +134,7 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
           </div>
           <button
             onClick={() => { logout(); router.push("/login"); }}
-            className="w-full text-left sidebar-link hover:text-red-400"
+            className="w-full text-left sidebar-link"
             style={{ color: 'var(--color-text-muted)' }}
           >
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -153,7 +153,7 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
               <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
             </svg>
           </div>
-          <span className="text-base font-bold" style={{ background: 'var(--gradient-primary)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
+          <span className="text-base font-bold" style={{ color: 'var(--color-accent)' }}>
             Finselor
           </span>
         </Link>

@@ -54,18 +54,18 @@ export function getCurrentMonthName(): string {
  * Chart color palette for consistent styling.
  */
 export const CHART_COLORS = [
-  "#3B82F6", // blue
-  "#10B981", // emerald
-  "#F59E0B", // amber
-  "#8B5CF6", // violet
-  "#F43F5E", // rose
-  "#06B6D4", // cyan
-  "#EC4899", // pink
-  "#14B8A6", // teal
-  "#EF4444", // red
-  "#A855F7", // purple
-  "#F97316", // orange
-  "#84CC16", // lime
+  "#5B8C5A", // sage green
+  "#C0524D", // muted red
+  "#B8860B", // warm amber
+  "#6B8FA3", // dusty blue
+  "#A67B5B", // warm brown
+  "#7BAB7A", // light green
+  "#8B7D6B", // taupe
+  "#C4956A", // sand
+  "#6A8C69", // forest
+  "#9B8EA7", // muted lavender
+  "#D4A574", // caramel
+  "#7CA982", // fern
 ];
 
 /**

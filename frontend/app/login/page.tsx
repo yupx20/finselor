@@ -30,11 +30,7 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-4" style={{ background: 'linear-gradient(135deg, #0B1121 0%, #1E293B 50%, #0F172A 100%)' }}>
-      {/* Decorative orbs */}
-      <div className="fixed top-20 left-20 w-72 h-72 rounded-full opacity-20 blur-3xl pointer-events-none" style={{ background: 'radial-gradient(circle, #3B82F6, transparent)' }} />
-      <div className="fixed bottom-20 right-20 w-96 h-96 rounded-full opacity-15 blur-3xl pointer-events-none" style={{ background: 'radial-gradient(circle, #8B5CF6, transparent)' }} />
-
+    <div className="min-h-screen flex items-center justify-center px-4" style={{ background: 'linear-gradient(135deg, #FAFAF7 0%, #F5F3ED 50%, #EBE8E0 100%)' }}>
       <div className="w-full max-w-md animate-fade-in">
         {/* Logo */}
         <div className="text-center mb-8">
@@ -43,7 +39,7 @@ export default function LoginPage() {
               <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
             </svg>
           </div>
-          <h1 className="text-3xl font-bold" style={{ background: 'var(--gradient-primary)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
+          <h1 className="text-3xl font-bold" style={{ color: 'var(--color-accent)' }}>
             Finselor
           </h1>
           <p className="mt-2" style={{ color: 'var(--color-text-secondary)' }}>
@@ -83,15 +79,25 @@ export default function LoginPage() {
               <label className="block text-sm font-medium mb-1.5" style={{ color: 'var(--color-text-secondary)' }}>
                 Password
               </label>
-              <input
-                id="login-password"
-                type={showPassword ? 'text' : 'password'}
-                className="input-field"
-                placeholder="••••••••"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-              />
+              <div className="relative">
+                <input
+                  id="login-password"
+                  type={showPassword ? 'text' : 'password'}
+                  className="input-field"
+                  placeholder="Enter your password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  required
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-medium"
+                  style={{ color: 'var(--color-text-muted)' }}
+                >
+                  {showPassword ? 'Hide' : 'Show'}
+                </button>
+              </div>
             </div>
 
             <button
@@ -99,11 +105,9 @@ export default function LoginPage() {
               type="submit"
               className="btn-primary w-full flex items-center justify-center gap-2"
               disabled={loading}
-              onClick={() => setShowPassword(!showPassword)}
             >
               {loading ? <div className="spinner" style={{ width: 18, height: 18, borderWidth: 2 }} /> : null}
               {loading ? "Signing in..." : "Sign In"}
-              {showPassword ? 'Sembunyikan' : 'Tampilkan'}
             </button>
           </form>
 
@@ -116,7 +120,7 @@ export default function LoginPage() {
 
           {/* Demo credentials hint */}
           <div className="mt-4 p-3 rounded-lg text-xs text-center" style={{ background: 'var(--color-ai-bg)', border: '1px solid var(--color-ai-border)', color: 'var(--color-text-secondary)' }}>
-            <span className="font-semibold" style={{ color: 'var(--color-ai)' }}>Demo Account:</span>{" "}
+            <span className="font-semibold" style={{ color: 'var(--color-accent)' }}>Demo Account:</span>{" "}
             demo@finselor.com / demo1234
           </div>
         </div>
