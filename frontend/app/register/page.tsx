@@ -4,11 +4,35 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useAuth } from "@/lib/auth";
+import { getErrorMessage } from "@/lib/utils";
+import { BrandMark, EyeIcon, EyeOffIcon } from "@/components/Icons";
+
+const RISK_OPTIONS = [
+  {
+    value: "Conservative",
+    label: "Conservative",
+    desc: "Low risk, capital preservation",
+    color: "#3F6E41",
+  },
+  {
+    value: "Moderate",
+    label: "Moderate",
+    desc: "Balanced risk & steady growth",
+    color: "#527B8E",
+  },
+  {
+    value: "Aggressive",
+    label: "Aggressive",
+    desc: "High growth, higher volatility",
+    color: "#B94A48",
+  },
+] as const;
 
 export default function RegisterPage() {
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [riskProfile, setRiskProfile] = useState("Moderate");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -23,74 +47,70 @@ export default function RegisterPage() {
     try {
       await register(fullName, email, password, riskProfile);
       router.push("/dashboard");
-    } catch (err: any) {
-      setError(err.response?.data?.detail || "Registration failed. Please try again.");
+    } catch (err: unknown) {
+      setError(getErrorMessage(err, "Registration failed. Please try again."));
     } finally {
       setLoading(false);
     }
   };
 
-  const riskOptions = [
-    {
-      value: "Conservative",
-      label: "Conservative",
-      desc: "Low risk, stable returns",
-      color: "#5B8C5A",
-    },
-    {
-      value: "Moderate",
-      label: "Moderate",
-      desc: "Balanced risk and growth",
-      color: "#6B8FA3",
-    },
-    {
-      value: "Aggressive",
-      label: "Aggressive",
-      desc: "High risk, high potential",
-      color: "#C0524D",
-    },
-  ];
-
   return (
-    <div className="min-h-screen flex items-center justify-center px-4 py-8" style={{ background: 'linear-gradient(135deg, #FAFAF7 0%, #F5F3ED 50%, #EBE8E0 100%)' }}>
+    <div
+      className="min-h-screen flex items-center justify-center px-4 py-10"
+      style={{
+        background:
+          "radial-gradient(circle at top left, rgba(79, 125, 78, 0.12), transparent 45%), linear-gradient(135deg, #F8F7F3 0%, #F2EFE6 100%)",
+      }}
+    >
       <div className="w-full max-w-md animate-fade-in">
-        {/* Logo */}
-        <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl mb-4" style={{ background: 'var(--gradient-primary)', boxShadow: 'var(--shadow-glow-blue)' }}>
-            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
-            </svg>
+        <div className="text-center mb-6">
+          <div
+            className="inline-flex items-center justify-center w-14 h-14 rounded-2xl mb-3 text-white"
+            style={{
+              background: "var(--gradient-primary)",
+              boxShadow: "var(--shadow-glow-blue)",
+            }}
+          >
+            <BrandMark size={26} />
           </div>
-          <h1 className="text-3xl font-bold" style={{ color: 'var(--color-accent)' }}>
+          <h1 className="text-2xl font-bold tracking-tight" style={{ color: "var(--color-accent)" }}>
             Join Finselor
           </h1>
-          <p className="mt-2" style={{ color: 'var(--color-text-secondary)' }}>
-            Start your financial journey today
+          <p className="text-sm mt-1" style={{ color: "var(--color-text-secondary)" }}>
+            Set up your personal finance workspace in seconds
           </p>
         </div>
 
-        {/* Card */}
-        <div className="glass-card p-8">
-          <h2 className="text-xl font-semibold mb-6" style={{ color: 'var(--color-text-primary)' }}>
-            Create your account
-          </h2>
+        <div className="glass-card p-7 sm:p-8">
+          <h2 className="text-lg font-semibold mb-5">Create your account</h2>
 
           {error && (
-            <div className="mb-4 p-3 rounded-lg text-sm" style={{ background: 'var(--color-expense-bg)', color: 'var(--color-expense)', border: '1px solid var(--color-expense-border)' }}>
+            <div
+              className="mb-4 p-3 rounded-xl text-sm"
+              style={{
+                background: "var(--color-expense-bg)",
+                color: "var(--color-expense)",
+                border: "1px solid var(--color-expense-border)",
+              }}
+            >
               {error}
             </div>
           )}
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label className="block text-sm font-medium mb-1.5" style={{ color: 'var(--color-text-secondary)' }}>
+              <label
+                htmlFor="register-name"
+                className="block text-sm font-medium mb-1.5"
+                style={{ color: "var(--color-text-secondary)" }}
+              >
                 Full Name
               </label>
               <input
                 id="register-name"
                 type="text"
                 className="input-field"
-                placeholder="John Doe"
+                placeholder="Alex Morgan"
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
                 required
@@ -99,7 +119,11 @@ export default function RegisterPage() {
             </div>
 
             <div>
-              <label className="block text-sm font-medium mb-1.5" style={{ color: 'var(--color-text-secondary)' }}>
+              <label
+                htmlFor="register-email"
+                className="block text-sm font-medium mb-1.5"
+                style={{ color: "var(--color-text-secondary)" }}
+              >
                 Email
               </label>
               <input
@@ -114,63 +138,93 @@ export default function RegisterPage() {
             </div>
 
             <div>
-              <label className="block text-sm font-medium mb-1.5" style={{ color: 'var(--color-text-secondary)' }}>
+              <label
+                htmlFor="register-password"
+                className="block text-sm font-medium mb-1.5"
+                style={{ color: "var(--color-text-secondary)" }}
+              >
                 Password
               </label>
-              <input
-                id="register-password"
-                type="password"
-                className="input-field"
-                placeholder="Minimum 8 characters"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-                minLength={8}
-              />
+              <div className="relative">
+                <input
+                  id="register-password"
+                  type={showPassword ? "text" : "password"}
+                  className="input-field pr-10"
+                  placeholder="Minimum 8 characters"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  required
+                  minLength={8}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer"
+                  style={{ color: "var(--color-text-muted)" }}
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                >
+                  {showPassword ? <EyeOffIcon size={16} /> : <EyeIcon size={16} />}
+                </button>
+              </div>
             </div>
 
-            {/* Risk Profile Selector */}
             <div>
-              <label className="block text-sm font-medium mb-2" style={{ color: 'var(--color-text-secondary)' }}>
+              <label
+                className="block text-sm font-medium mb-2"
+                style={{ color: "var(--color-text-secondary)" }}
+              >
                 Investment Risk Profile
               </label>
               <div className="grid grid-cols-3 gap-2">
-                {riskOptions.map((opt) => (
-                  <button
-                    key={opt.value}
-                    type="button"
-                    onClick={() => setRiskProfile(opt.value)}
-                    className="p-3 rounded-xl text-center transition-all duration-200 cursor-pointer"
-                    style={{
-                      background: riskProfile === opt.value ? `${opt.color}12` : 'var(--color-surface-100)',
-                      border: `2px solid ${riskProfile === opt.value ? opt.color : 'var(--color-border)'}`,
-                    }}
-                  >
-                    <div className="text-xs font-semibold" style={{ color: riskProfile === opt.value ? opt.color : 'var(--color-text-primary)' }}>
-                      {opt.label}
-                    </div>
-                    <div className="text-[10px] mt-0.5" style={{ color: 'var(--color-text-muted)' }}>
-                      {opt.desc}
-                    </div>
-                  </button>
-                ))}
+                {RISK_OPTIONS.map((opt) => {
+                  const selected = riskProfile === opt.value;
+                  return (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      onClick={() => setRiskProfile(opt.value)}
+                      className="p-3 rounded-xl text-left transition-all duration-200 cursor-pointer"
+                      style={{
+                        background: selected ? `${opt.color}14` : "var(--color-surface-100)",
+                        border: `2px solid ${selected ? opt.color : "var(--color-border)"}`,
+                      }}
+                    >
+                      <div
+                        className="text-xs font-semibold"
+                        style={{ color: selected ? opt.color : "var(--color-text-primary)" }}
+                      >
+                        {opt.label}
+                      </div>
+                      <div className="text-[10px] mt-0.5 leading-snug" style={{ color: "var(--color-text-muted)" }}>
+                        {opt.desc}
+                      </div>
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
             <button
               id="register-submit"
               type="submit"
-              className="btn-primary w-full flex items-center justify-center gap-2"
+              className="btn-primary w-full flex items-center justify-center gap-2 py-2.5"
               disabled={loading}
             >
-              {loading ? <div className="spinner" style={{ width: 18, height: 18, borderWidth: 2 }} /> : null}
+              {loading && <div className="spinner" style={{ width: 16, height: 16, borderWidth: 2 }} />}
               {loading ? "Creating account..." : "Create Account"}
             </button>
           </form>
 
-          <div className="mt-6 text-center text-sm" style={{ color: 'var(--color-text-muted)' }}>
+          <div
+            className="mt-5 pt-4 border-t text-center text-sm"
+            style={{ borderColor: "var(--color-border)", color: "var(--color-text-muted)" }}
+          >
             Already have an account?{" "}
-            <Link href="/login" className="font-medium hover:underline" style={{ color: 'var(--color-accent)' }}>
+            <Link
+              href="/login"
+              className="font-semibold hover:underline"
+              style={{ color: "var(--color-accent)" }}
+            >
               Sign in
             </Link>
           </div>

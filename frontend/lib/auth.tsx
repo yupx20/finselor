@@ -2,20 +2,23 @@
 
 import {
   createContext,
-  useContext,
-  useState,
-  useEffect,
   useCallback,
-  ReactNode,
+  useContext,
+  useSyncExternalStore,
+  type ReactNode,
 } from "react";
-import api, { User, TokenResponse } from "./api";
+import { finselorApi, type TokenResponse, type User } from "./api";
 
-interface AuthContextType {
+interface AuthSnapshot {
   user: User | null;
   token: string | null;
   isLoading: boolean;
+}
+
+interface AuthContextType extends AuthSnapshot {
   isAuthenticated: boolean;
   login: (email: string, password: string) => Promise<void>;
+  loginAsDemo: () => Promise<void>;
   register: (
     fullName: string,
     email: string,
@@ -25,46 +28,103 @@ interface AuthContextType {
   logout: () => void;
 }
 
+const SERVER_SNAPSHOT: AuthSnapshot = {
+  user: null,
+  token: null,
+  isLoading: true,
+};
+
+let cachedRawToken: string | null = null;
+let cachedRawUser: string | null = null;
+let cachedSnapshot: AuthSnapshot = {
+  user: null,
+  token: null,
+  isLoading: false,
+};
+
+const listeners = new Set<() => void>();
+
+function emitAuthChange(): void {
+  listeners.forEach((listener) => listener());
+}
+
+function subscribe(listener: () => void): () => void {
+  listeners.add(listener);
+  if (typeof window !== "undefined") {
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === "finselor_token" || event.key === "finselor_user") {
+        emitAuthChange();
+      }
+    };
+    window.addEventListener("storage", onStorage);
+    return () => {
+      listeners.delete(listener);
+      window.removeEventListener("storage", onStorage);
+    };
+  }
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
+function getClientSnapshot(): AuthSnapshot {
+  const token = localStorage.getItem("finselor_token");
+  const rawUser = localStorage.getItem("finselor_user");
+
+  if (token === cachedRawToken && rawUser === cachedRawUser) {
+    return cachedSnapshot;
+  }
+
+  let parsedUser: User | null = null;
+  if (rawUser) {
+    try {
+      parsedUser = JSON.parse(rawUser) as User;
+    } catch {
+      localStorage.removeItem("finselor_user");
+    }
+  }
+
+  cachedRawToken = token;
+  cachedRawUser = rawUser;
+  cachedSnapshot = {
+    token,
+    user: parsedUser,
+    isLoading: false,
+  };
+  return cachedSnapshot;
+}
+
+function getServerSnapshot(): AuthSnapshot {
+  return SERVER_SNAPSHOT;
+}
+
 const AuthContext = createContext<AuthContextType | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<User | null>(null);
-  const [token, setToken] = useState<string | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const snapshot = useSyncExternalStore(
+    subscribe,
+    getClientSnapshot,
+    getServerSnapshot
+  );
 
-  // Load stored auth on mount
-  useEffect(() => {
-    const storedToken = localStorage.getItem("finselor_token");
-    const storedUser = localStorage.getItem("finselor_user");
-
-    if (storedToken && storedUser) {
-      setToken(storedToken);
-      try {
-        setUser(JSON.parse(storedUser));
-      } catch {
-        localStorage.removeItem("finselor_user");
-      }
-    }
-    setIsLoading(false);
-  }, []);
-
-  const handleAuthResponse = useCallback((data: TokenResponse) => {
-    setToken(data.access_token);
-    setUser(data.user);
+  const persistAuth = useCallback((data: TokenResponse) => {
     localStorage.setItem("finselor_token", data.access_token);
     localStorage.setItem("finselor_user", JSON.stringify(data.user));
+    emitAuthChange();
   }, []);
 
   const login = useCallback(
     async (email: string, password: string) => {
-      const res = await api.post<TokenResponse>("/auth/login", {
-        email,
-        password,
-      });
-      handleAuthResponse(res.data);
+      const data = await finselorApi.auth.login(email, password);
+      persistAuth(data);
     },
-    [handleAuthResponse]
+    [persistAuth]
   );
+
+  const loginAsDemo = useCallback(async () => {
+    const data = await finselorApi.auth.login("demo@finselor.com", "demo1234");
+    persistAuth(data);
+  }, [persistAuth]);
 
   const register = useCallback(
     async (
@@ -73,32 +133,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       password: string,
       riskProfile: string
     ) => {
-      const res = await api.post<TokenResponse>("/auth/register", {
-        full_name: fullName,
+      const data = await finselorApi.auth.register(
+        fullName,
         email,
         password,
-        risk_profile: riskProfile,
-      });
-      handleAuthResponse(res.data);
+        riskProfile
+      );
+      persistAuth(data);
     },
-    [handleAuthResponse]
+    [persistAuth]
   );
 
   const logout = useCallback(() => {
-    setToken(null);
-    setUser(null);
     localStorage.removeItem("finselor_token");
     localStorage.removeItem("finselor_user");
+    emitAuthChange();
   }, []);
 
   return (
     <AuthContext.Provider
       value={{
-        user,
-        token,
-        isLoading,
-        isAuthenticated: !!token,
+        ...snapshot,
+        isAuthenticated: !!snapshot.token,
         login,
+        loginAsDemo,
         register,
         logout,
       }}
