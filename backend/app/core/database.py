@@ -15,7 +15,10 @@ settings = get_settings()
 
 def normalize_async_database_url(raw_url: str) -> tuple[str, dict]:
     """Normalize PostgreSQL/Neon connection strings for SQLAlchemy + asyncpg."""
-    cleaned = raw_url.strip().strip('"').strip("'")
+    cleaned = raw_url.strip()
+    if cleaned.lower().startswith("psql "):
+        cleaned = cleaned[5:].strip()
+    cleaned = cleaned.strip('"').strip("'")
     if cleaned.startswith("sqlite"):
         return cleaned, {}
 
