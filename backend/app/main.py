@@ -1,9 +1,10 @@
 """Finselor API — FastAPI application entry point."""
 
 import logging
+import os
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 import app.models  # noqa: F401
@@ -15,7 +16,7 @@ from app.api.v1.export import router as export_router
 from app.api.v1.savings import router as savings_router
 from app.api.v1.transactions import router as transactions_router
 from app.core.config import get_settings
-from app.core.database import ensure_db_ready, get_db
+from app.core.database import check_db_connection, ensure_db_ready, get_db
 
 settings = get_settings()
 
@@ -25,11 +26,14 @@ logger = logging.getLogger(__name__)
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    """Application lifespan: create tables and seed default categories."""
+    """Application lifespan: best-effort schema verification on startup."""
     logger.info("Starting Finselor API...")
     if get_db not in app.dependency_overrides:
-        await ensure_db_ready()
-    logger.info("Database tables and master categories verified")
+        try:
+            await ensure_db_ready()
+            logger.info("Database tables and master categories verified")
+        except Exception as exc:
+            logger.warning("Startup DB initialization deferred: %s", exc)
     yield
     logger.info("Shutting down Finselor API...")
 
@@ -40,15 +44,6 @@ app = FastAPI(
     description="Personal finance management with AI-powered investment advice",
     lifespan=lifespan,
 )
-
-
-@app.middleware("http")
-async def init_db_on_cold_start(request: Request, call_next):
-    """Ensure schema and master categories exist on serverless cold starts (Vercel)."""
-    if request.url.path != "/health" and get_db not in app.dependency_overrides:
-        await ensure_db_ready()
-    return await call_next(request)
-
 
 app.add_middleware(
     CORSMiddleware,
@@ -69,11 +64,26 @@ app.include_router(ai_advisor_router, prefix=API_V1_PREFIX)
 app.include_router(export_router, prefix=API_V1_PREFIX)
 
 
-@app.get("/health")
-async def health_check():
-    """Health check endpoint."""
+@app.get("/")
+async def root():
+    """Root endpoint so visiting the deployment base URL returns service info."""
     return {
-        "status": "healthy",
+        "status": "ok",
         "app": settings.APP_NAME,
         "version": settings.APP_VERSION,
+        "health": "/health",
+        "docs": "/docs",
+    }
+
+
+@app.get("/health")
+async def health_check():
+    """Health check endpoint with non-fatal database status."""
+    db_ok, db_detail = await check_db_connection()
+    return {
+        "status": "healthy" if db_ok else "degraded",
+        "app": settings.APP_NAME,
+        "version": settings.APP_VERSION,
+        "database": db_detail,
+        "env_database_url_set": bool(os.getenv("DATABASE_URL")),
     }

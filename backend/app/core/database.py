@@ -1,9 +1,9 @@
 """Async SQLAlchemy database engine, Neon URL normalization, and session management."""
 
-import asyncio
 import os
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
+from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.orm import DeclarativeBase
 from sqlalchemy.pool import NullPool
@@ -14,19 +14,12 @@ settings = get_settings()
 
 
 def normalize_async_database_url(raw_url: str) -> tuple[str, dict]:
-    """Normalize PostgreSQL/Neon connection strings for SQLAlchemy + asyncpg.
+    """Normalize PostgreSQL/Neon connection strings for SQLAlchemy + asyncpg."""
+    cleaned = raw_url.strip().strip('"').strip("'")
+    if cleaned.startswith("sqlite"):
+        return cleaned, {}
 
-    Neon Console provides URLs like:
-      postgresql://user:pass@host.neon.tech/db?sslmode=require&channel_binding=require
-
-    asyncpg requires the `postgresql+asyncpg://` driver prefix and rejects
-    `sslmode` / `channel_binding` query params, expecting `ssl="require"` in
-    connect_args instead.
-    """
-    if raw_url.startswith("sqlite"):
-        return raw_url, {}
-
-    parsed = urlsplit(raw_url.strip())
+    parsed = urlsplit(cleaned)
     scheme = parsed.scheme
     if scheme in ("postgres", "postgresql"):
         scheme = "postgresql+asyncpg"
@@ -56,7 +49,6 @@ engine_kwargs: dict = {
 }
 
 if IS_SERVERLESS and not IS_SQLITE:
-    # Avoid holding open connection pools across frozen serverless invocations.
     engine_kwargs["poolclass"] = NullPool
 elif not IS_SQLITE:
     engine_kwargs.update(
@@ -79,17 +71,7 @@ class Base(DeclarativeBase):
     pass
 
 
-async def get_db():
-    """Dependency that yields an async database session."""
-    async with async_session_factory() as session:
-        try:
-            yield session
-            await session.commit()
-        except Exception:
-            await session.rollback()
-            raise
-        finally:
-            await session.close()
+_db_initialized = False
 
 
 async def create_tables():
@@ -100,23 +82,40 @@ async def create_tables():
         await conn.run_sync(Base.metadata.create_all)
 
 
-_init_lock = asyncio.Lock()
-_db_initialized = False
-
-
 async def ensure_db_ready() -> None:
     """Idempotently verify tables & master categories once per cold start."""
     global _db_initialized
     if _db_initialized:
         return
 
-    async with _init_lock:
-        if _db_initialized:
-            return
-        from app.services.finance_service import ensure_default_categories
+    from app.services.finance_service import ensure_default_categories
 
-        await create_tables()
-        async with async_session_factory() as session:
-            await ensure_default_categories(session)
+    await create_tables()
+    async with async_session_factory() as session:
+        await ensure_default_categories(session)
+        await session.commit()
+    _db_initialized = True
+
+
+async def check_db_connection() -> tuple[bool, str]:
+    """Verify database connectivity without exposing credentials."""
+    try:
+        async with engine.connect() as conn:
+            await conn.execute(text("SELECT 1"))
+        return True, "connected"
+    except Exception as exc:
+        return False, f"{type(exc).__name__}: {exc}"
+
+
+async def get_db():
+    """Dependency that yields an async database session."""
+    await ensure_db_ready()
+    async with async_session_factory() as session:
+        try:
+            yield session
             await session.commit()
-        _db_initialized = True
+        except Exception:
+            await session.rollback()
+            raise
+        finally:
+            await session.close()

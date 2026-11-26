@@ -1,16 +1,19 @@
-"""AI service — Google Gemini API integration for investment advice."""
+"""AI service — Google Gemini REST API integration for investment advice."""
 
-import asyncio
 import json
 import logging
 from decimal import Decimal
 
-import google.generativeai as genai
+import httpx
 
 from app.core.config import get_settings
 
 logger = logging.getLogger(__name__)
 settings = get_settings()
+
+GEMINI_ENDPOINT = (
+    "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+)
 
 
 def _build_prompt(surplus: Decimal, risk_profile: str) -> str:
@@ -53,38 +56,40 @@ RESPOND ONLY WITH VALID JSON in this exact format (no markdown, no code blocks):
 Ensure all percentages sum to 100 and all amounts sum to the monthly surplus."""
 
 
-def _call_gemini_sync(prompt: str) -> dict:
-    """Synchronous Gemini API call — runs in a thread pool."""
-    genai.configure(api_key=settings.GEMINI_API_KEY)
-    model = genai.GenerativeModel(settings.GEMINI_MODEL)
-
-    response = model.generate_content(prompt)
-
-    # Parse JSON response
-    response_text = response.text.strip()
-    # Remove markdown code blocks if present
-    if response_text.startswith("```"):
-        response_text = response_text.split("\n", 1)[1]
-        response_text = response_text.rsplit("```", 1)[0]
-
-    return json.loads(response_text)
+def _parse_gemini_json(text: str) -> dict:
+    """Extract JSON payload from Gemini text response."""
+    cleaned = text.strip()
+    if cleaned.startswith("```"):
+        cleaned = cleaned.split("\n", 1)[1]
+        cleaned = cleaned.rsplit("```", 1)[0].strip()
+    return json.loads(cleaned)
 
 
 async def get_ai_recommendation(surplus: Decimal, risk_profile: str) -> dict:
-    """Call Google Gemini API for investment recommendations."""
+    """Call Google Gemini REST API for investment recommendations."""
     if not settings.GEMINI_API_KEY:
-        # Return fallback mock data when API key is not configured
         return _get_fallback_recommendation(surplus, risk_profile)
 
     try:
         prompt = _build_prompt(surplus, risk_profile)
-        # Run sync API call in thread pool to avoid blocking the event loop
-        result = await asyncio.to_thread(_call_gemini_sync, prompt)
-        return result
+        url = GEMINI_ENDPOINT.format(model=settings.GEMINI_MODEL)
+        async with httpx.AsyncClient(timeout=15.0) as client:
+            response = await client.post(
+                url,
+                params={"key": settings.GEMINI_API_KEY},
+                json={
+                    "contents": [{"parts": [{"text": prompt}]}],
+                    "generationConfig": {"responseMimeType": "application/json"},
+                },
+            )
+            response.raise_for_status()
+            payload = response.json()
 
-    except Exception as e:
-        logger.error(f"Gemini API error: {e}")
-        # Fallback to rule-based recommendation
+        candidates = payload.get("candidates", [])
+        text = candidates[0]["content"]["parts"][0]["text"]
+        return _parse_gemini_json(text)
+    except Exception as exc:
+        logger.error("Gemini API error: %s", exc)
         return _get_fallback_recommendation(surplus, risk_profile)
 
 
@@ -132,7 +137,7 @@ def _get_fallback_recommendation(surplus: Decimal, risk_profile: str) -> dict:
     }
 
     profile = profiles.get(risk_profile, profiles["Moderate"])
-    allocs = profile["allocations"]
+    allocs = [dict(item) for item in profile["allocations"]]
 
     for alloc in allocs:
         alloc["amount"] = round(surplus_float * alloc["percentage"] / 100, 2)
