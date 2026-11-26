@@ -1,7 +1,8 @@
 """Application configuration using pydantic-settings."""
 
-from pydantic_settings import BaseSettings
 from functools import lru_cache
+
+from pydantic_settings import BaseSettings
 
 
 class Settings(BaseSettings):
@@ -9,8 +10,8 @@ class Settings(BaseSettings):
 
     # Application
     APP_NAME: str = "Finselor API"
-    APP_VERSION: str = "1.0.0"
-    DEBUG: bool = True
+    APP_VERSION: str = "1.1.0"
+    DEBUG: bool = False
 
     # Database
     DATABASE_URL: str = "postgresql+asyncpg://finselor:finselor_secret@localhost:5432/finselor_db"
@@ -26,6 +27,20 @@ class Settings(BaseSettings):
 
     # CORS
     FRONTEND_URL: str = "http://localhost:3000"
+    CORS_ORIGINS: str = ""
+    CORS_ORIGIN_REGEX: str = ""
+
+    @property
+    def allowed_origins(self) -> list[str]:
+        """Return deduplicated list of allowed CORS origins."""
+        origins = [self.FRONTEND_URL, "http://localhost:3000"]
+        if self.CORS_ORIGINS:
+            origins.extend(
+                origin.strip().rstrip("/")
+                for origin in self.CORS_ORIGINS.split(",")
+                if origin.strip()
+            )
+        return list(dict.fromkeys(o.rstrip("/") for o in origins if o))
 
     model_config = {
         "env_file": ".env",

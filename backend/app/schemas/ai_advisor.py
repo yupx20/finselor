@@ -3,8 +3,18 @@
 import uuid
 from datetime import datetime
 from decimal import Decimal
+from typing import Optional
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
+
+
+class AIAdvisorRequest(BaseModel):
+    """Optional overrides for generating an AI investment recommendation."""
+    risk_profile: Optional[str] = Field(
+        default=None, pattern="^(Conservative|Moderate|Aggressive)$"
+    )
+    month: Optional[int] = Field(default=None, ge=1, le=12)
+    year: Optional[int] = Field(default=None, ge=2000, le=2100)
 
 
 class AIAllocation(BaseModel):

@@ -3,7 +3,7 @@
 import uuid
 from decimal import Decimal
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -17,6 +17,7 @@ from app.schemas.savings_goal import (
     SavingsGoalResponse,
     SavingsGoalUpdate,
 )
+from app.services.finance_service import get_owned_or_404
 
 router = APIRouter(prefix="/savings", tags=["Savings Goals"])
 
@@ -52,7 +53,6 @@ async def create_savings_goal(
     db.add(goal)
     await db.flush()
     await db.refresh(goal)
-
     return SavingsGoalResponse.from_model(goal)
 
 
@@ -64,23 +64,15 @@ async def update_savings_goal(
     current_user: User = Depends(get_current_user),
 ):
     """Update a savings goal."""
-    result = await db.execute(
-        select(SavingsGoal).where(
-            SavingsGoal.id == goal_id, SavingsGoal.user_id == current_user.id
-        )
+    goal = await get_owned_or_404(
+        db, SavingsGoal, goal_id, current_user.id, "Savings goal not found"
     )
-    goal = result.scalar_one_or_none()
 
-    if not goal:
-        raise HTTPException(status_code=404, detail="Savings goal not found")
-
-    update_data = data.model_dump(exclude_unset=True)
-    for field, value in update_data.items():
+    for field, value in data.model_dump(exclude_unset=True).items():
         setattr(goal, field, value)
 
     await db.flush()
     await db.refresh(goal)
-
     return SavingsGoalResponse.from_model(goal)
 
 
@@ -92,20 +84,13 @@ async def add_deposit(
     current_user: User = Depends(get_current_user),
 ):
     """Add a deposit to a savings goal."""
-    result = await db.execute(
-        select(SavingsGoal).where(
-            SavingsGoal.id == goal_id, SavingsGoal.user_id == current_user.id
-        )
+    goal = await get_owned_or_404(
+        db, SavingsGoal, goal_id, current_user.id, "Savings goal not found"
     )
-    goal = result.scalar_one_or_none()
-
-    if not goal:
-        raise HTTPException(status_code=404, detail="Savings goal not found")
 
     goal.current_amount = (goal.current_amount or Decimal("0")) + data.amount
     await db.flush()
     await db.refresh(goal)
-
     return SavingsGoalResponse.from_model(goal)
 
 
@@ -116,14 +101,7 @@ async def delete_savings_goal(
     current_user: User = Depends(get_current_user),
 ):
     """Delete a savings goal."""
-    result = await db.execute(
-        select(SavingsGoal).where(
-            SavingsGoal.id == goal_id, SavingsGoal.user_id == current_user.id
-        )
+    goal = await get_owned_or_404(
+        db, SavingsGoal, goal_id, current_user.id, "Savings goal not found"
     )
-    goal = result.scalar_one_or_none()
-
-    if not goal:
-        raise HTTPException(status_code=404, detail="Savings goal not found")
-
     await db.delete(goal)
