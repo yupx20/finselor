@@ -1,53 +1,83 @@
 # Finselor — Smart Personal Finance Manager
 
-A fullstack personal finance management application with AI-powered investment advice.
+A personal finance management application with cashflow tracking, savings goals, AI-powered investment allocation, and Excel/CSV exports.
 
-![Tech Stack](https://img.shields.io/badge/Next.js-16-black?logo=next.js)
-![Tech Stack](https://img.shields.io/badge/FastAPI-0.115-009688?logo=fastapi)
-![Tech Stack](https://img.shields.io/badge/PostgreSQL-16-336791?logo=postgresql)
-![Tech Stack](https://img.shields.io/badge/Gemini_AI-Integrated-4285F4?logo=google)
+Built with **Next.js** (Vercel), **FastAPI** (Vercel Python Serverless), and **PostgreSQL** (**Neon Console**).
 
 ## Features
 
-- **Cashflow Tracker** — Record income/expenses with category classification and monthly analytics
-- **Savings Goals** — Set targets with visual progress tracking and deposit management
-- **AI Investment Advisor** — Get AI-powered asset allocation based on your surplus and risk profile
-- **Data Export** — Download transactions as styled Excel or CSV files
-- **Secure Auth** — JWT authentication with bcrypt password hashing
+- **Cashflow Dashboard** — Monthly KPI cards, 6-month income vs. expense trend, interactive income/expense category breakdowns, and month-by-month navigation
+- **Transactions Manager** — Create, edit, delete, search, filter by type/category, and paginate entries with quick amount presets
+- **Savings Goals** — Target progress bars, deadline countdowns, portfolio totals, and one-click deposit presets
+- **AI Investment Advisor** — Risk-profile-matched portfolio allocations (Google Gemini on backend with rule-based fallback), anonymized prompts (UU PDP), and recommendation audit history
+- **Data Export** — Live monthly preview and styled `.xlsx` / `.csv` downloads
+- **Automatic Demo Fallback** — Connects to FastAPI when `NEXT_PUBLIC_API_URL` is configured, or runs in browser `localStorage` Demo Mode when unset
 
-## Quick Start
+---
 
-### Prerequisites
+## Deploying to Vercel + Neon Console
 
-- **Node.js** ≥ 18 (≥ 20 recommended)
-- **Python** ≥ 3.10
-- **Docker** & Docker Compose (for PostgreSQL)
+Deploy Finselor using **1 Neon database** and **2 Vercel projects** (Backend + Frontend) from this repository.
 
-### 1. Start PostgreSQL
+### 1. Create Database on Neon Console
+
+1. Sign in to [Neon Console](https://console.neon.tech/) and create a new project (e.g. `finselor`).
+2. Copy the **Connection String** (either pooled or direct `postgresql://...` URL).
+   - Finselor automatically converts `postgresql://` to `postgresql+asyncpg://` and configures SSL for Neon (`sslmode=require` / `channel_binding=require` are handled automatically).
+3. *(Optional)* Seed sample demo data (`demo@finselor.com` / `demo1234`) into Neon from your machine:
+   ```bash
+   cd backend
+   # PowerShell
+   $env:DATABASE_URL="postgresql://USER:PASSWORD@HOST.neon.tech/neondb?sslmode=require"
+   .\.venv\Scripts\python.exe seed.py
+   ```
+   *(Note: Tables and master categories are also created automatically on the backend's first cold start.)*
+
+### 2. Deploy Backend on Vercel
+
+1. In Vercel, click **Add New → Project** and import this repository.
+2. Set **Root Directory** to `backend`.
+   - Uses `backend/vercel.json` + `backend/api/index.py` to serve FastAPI on Vercel Python Serverless (`NullPool` is enabled automatically on Vercel).
+3. Add the following **Environment Variables**:
+   - `DATABASE_URL` = your Neon connection string
+   - `JWT_SECRET_KEY` = a strong random secret string
+   - `GEMINI_API_KEY` = *(optional)* your Google Gemini API key
+   - `FRONTEND_URL` = `https://<your-frontend-project>.vercel.app` *(update after deploying frontend)*
+   - `CORS_ORIGIN_REGEX` = *(optional)* `https://.*\.vercel\.app` to allow Vercel preview deployments
+4. Deploy and copy your backend URL (e.g. `https://finselor-api.vercel.app`).
+   - Verify `https://finselor-api.vercel.app/health` returns `{"status": "healthy", ...}`.
+
+### 3. Deploy Frontend on Vercel
+
+1. In Vercel, click **Add New → Project** and import the same repository again.
+2. Set **Root Directory** to `frontend` (Framework Preset: **Next.js**).
+3. Add **Environment Variable**:
+   - `NEXT_PUBLIC_API_URL` = `https://<your-backend-project>.vercel.app/api/v1`
+4. Deploy and copy your frontend URL (e.g. `https://finselor.vercel.app`).
+5. Go back to your **Backend** Vercel project → **Settings → Environment Variables**, set `FRONTEND_URL` to your frontend URL, and redeploy the backend so CORS allows requests from your frontend.
+
+---
+
+## Local Development Quick Start
+
+### 1. Start PostgreSQL (or use Neon / SQLite)
 
 ```bash
-docker-compose up -d
+docker-compose up -d db
 ```
 
 ### 2. Backend Setup
 
 ```bash
 cd backend
-
-# Create virtual environment
-python -m venv venv
+python -m venv .venv
 # Windows
-.\venv\Scripts\activate
+.\.venv\Scripts\activate
 # macOS/Linux
-source venv/bin/activate
+source .venv/bin/activate
 
-# Install dependencies
 pip install -r requirements.txt
-
-# Seed the database with demo data
 python seed.py
-
-# Start the API server
 uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 ```
 
@@ -55,64 +85,35 @@ uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 
 ```bash
 cd frontend
-
-# Install dependencies
 npm install
-
-# Start the dev server
-npm run dev
+# PowerShell:
+$env:NEXT_PUBLIC_API_URL="http://localhost:8000/api/v1"; npm run dev
+# macOS/Linux:
+NEXT_PUBLIC_API_URL=http://localhost:8000/api/v1 npm run dev
 ```
 
-### 4. Open the App
+Open **http://localhost:3000** (`demo@finselor.com` / `demo1234`).
 
-Navigate to **http://localhost:3000**
+---
 
-**Demo credentials:** `demo@finselor.com` / `demo1234`
-
-## Environment Variables
+## Environment Variables Reference
 
 ### Backend (`backend/.env`)
 
 | Variable | Default | Description |
 |---|---|---|
-| `DATABASE_URL` | `postgresql+asyncpg://finselor:finselor_secret@localhost:5432/finselor_db` | PostgreSQL connection |
+| `DATABASE_URL` | `postgresql+asyncpg://finselor:finselor_secret@localhost:5432/finselor_db` | Neon Console `postgresql://...`, PostgreSQL, or SQLite URL |
 | `JWT_SECRET_KEY` | (dev default) | JWT signing secret |
 | `GEMINI_API_KEY` | (empty) | Google Gemini API key for AI advisor |
-| `FRONTEND_URL` | `http://localhost:3000` | CORS allowed origin |
+| `FRONTEND_URL` | `http://localhost:3000` | Primary allowed CORS origin |
+| `CORS_ORIGINS` | (empty) | Comma-separated additional CORS origins |
+| `CORS_ORIGIN_REGEX` | (empty) | Optional regex for CORS origins (e.g. `https://.*\.vercel\.app`) |
 
 ### Frontend
 
 | Variable | Default | Description |
 |---|---|---|
-| `NEXT_PUBLIC_API_URL` | `http://localhost:8000/api/v1` | Backend API URL |
-
-## Project Structure
-
-```
-finselor/
-├── frontend/          # Next.js + Tailwind CSS
-│   ├── app/           # Pages (App Router)
-│   ├── lib/           # API client, auth, utils
-│   └── ...
-├── backend/           # FastAPI + SQLAlchemy
-│   ├── app/
-│   │   ├── api/v1/    # API endpoints
-│   │   ├── core/      # Config, database, security
-│   │   ├── models/    # SQLAlchemy models
-│   │   ├── schemas/   # Pydantic DTOs
-│   │   └── services/  # Business logic (AI, export)
-│   └── seed.py        # Database seeder
-├── docker-compose.yml # PostgreSQL service
-└── README.md
-```
-
-## Security & Privacy
-
-- Passwords hashed with **bcrypt**
-- API endpoints protected by **JWT** tokens
-- **UUID v4** primary keys to prevent enumeration
-- AI prompts are **fully anonymized** — no PII is sent to Google Gemini
-- Data architecture follows **UU PDP** principles
+| `NEXT_PUBLIC_API_URL` | (empty) | FastAPI `/api/v1` URL. Leave empty for browser Demo Mode |
 
 ## License
 
