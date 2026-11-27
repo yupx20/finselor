@@ -4,16 +4,25 @@ import uuid
 from collections import defaultdict
 from datetime import date
 from decimal import Decimal
-from typing import TypeVar
+from typing import Protocol, TypeVar
 
 from fastapi import HTTPException
 from sqlalchemy import case, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import Mapped
 
 from app.models.category import Category
 from app.models.transaction import Transaction
 
-ModelT = TypeVar("ModelT")
+
+class UserOwnedModel(Protocol):
+    """Protocol for SQLAlchemy models owned by a user."""
+
+    id: Mapped[uuid.UUID]
+    user_id: Mapped[uuid.UUID]
+
+
+ModelT = TypeVar("ModelT", bound=UserOwnedModel)
 
 DEFAULT_CATEGORIES = [
     # Income

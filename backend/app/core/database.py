@@ -1,5 +1,7 @@
 """Async SQLAlchemy database engine, Neon URL normalization, and session management."""
 
+import asyncio
+from collections.abc import AsyncGenerator
 import os
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
@@ -33,7 +35,8 @@ def normalize_async_database_url(raw_url: str) -> tuple[str, dict]:
 
     connect_args: dict = {}
     hostname = (parsed.hostname or "").lower()
-    if sslmode in ("require", "verify-ca", "verify-full", "prefer") or "neon.tech" in hostname:
+    is_neon = "neon.tech" in hostname
+    if sslmode in ("require", "verify-ca", "verify-full", "prefer") or is_neon:
         connect_args["ssl"] = "require"
 
     normalized_url = urlunsplit(
@@ -75,6 +78,8 @@ class Base(DeclarativeBase):
 
 
 _db_initialized = False
+_init_lock: asyncio.Lock | None = None
+_init_lock_loop: asyncio.AbstractEventLoop | None = None
 
 
 async def create_tables():
@@ -87,17 +92,26 @@ async def create_tables():
 
 async def ensure_db_ready() -> None:
     """Idempotently verify tables & master categories once per cold start."""
-    global _db_initialized
+    global _db_initialized, _init_lock, _init_lock_loop
     if _db_initialized:
         return
 
-    from app.services.finance_service import ensure_default_categories
+    loop = asyncio.get_running_loop()
+    if _init_lock is None or _init_lock_loop is not loop:
+        _init_lock = asyncio.Lock()
+        _init_lock_loop = loop
 
-    await create_tables()
-    async with async_session_factory() as session:
-        await ensure_default_categories(session)
-        await session.commit()
-    _db_initialized = True
+    async with _init_lock:
+        if _db_initialized:
+            return
+
+        from app.services.finance_service import ensure_default_categories
+
+        await create_tables()
+        async with async_session_factory() as session:
+            await ensure_default_categories(session)
+            await session.commit()
+        _db_initialized = True
 
 
 async def check_db_connection() -> tuple[bool, str]:
@@ -110,7 +124,7 @@ async def check_db_connection() -> tuple[bool, str]:
         return False, f"{type(exc).__name__}: {exc}"
 
 
-async def get_db():
+async def get_db() -> AsyncGenerator[AsyncSession, None]:
     """Dependency that yields an async database session."""
     await ensure_db_ready()
     async with async_session_factory() as session:
@@ -120,5 +134,3 @@ async def get_db():
         except Exception:
             await session.rollback()
             raise
-        finally:
-            await session.close()

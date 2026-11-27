@@ -18,7 +18,9 @@ class User(Base):
         Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4
     )
     full_name: Mapped[str] = mapped_column(String(100), nullable=False)
-    email: Mapped[str] = mapped_column(String(150), unique=True, nullable=False, index=True)
+    email: Mapped[str] = mapped_column(
+        String(150), unique=True, nullable=False, index=True
+    )
     password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
     risk_profile: Mapped[str] = mapped_column(
         String(20),
@@ -36,9 +38,17 @@ class User(Base):
     )
 
     # Relationships
-    transactions = relationship("Transaction", back_populates="user", cascade="all, delete-orphan")
-    savings_goals = relationship("SavingsGoal", back_populates="user", cascade="all, delete-orphan")
-    ai_logs = relationship("AIRecommendationLog", back_populates="user", cascade="all, delete-orphan")
+    transactions = relationship(
+        "Transaction", back_populates="user", cascade="all, delete-orphan"
+    )
+    savings_goals = relationship(
+        "SavingsGoal", back_populates="user", cascade="all, delete-orphan"
+    )
+    ai_logs = relationship(
+        "AIRecommendationLog",
+        back_populates="user",
+        cascade="all, delete-orphan",
+    )
 
     def __repr__(self) -> str:
         return f"<User {self.email}>"

@@ -47,11 +47,18 @@ async def get_recommendation(
     if surplus <= 0:
         raise HTTPException(
             status_code=400,
-            detail=f"No surplus available for investment. Income: {total_income}, Expenses: {total_expense}. You need a positive surplus to get recommendations.",
+            detail=(
+                f"No surplus available for investment."
+                f" Income: {total_income},"
+                f" Expenses: {total_expense}."
+                f" You need a positive surplus to get recommendations."
+            ),
         )
 
     risk_profile = (
-        payload.risk_profile if payload and payload.risk_profile else current_user.risk_profile
+        payload.risk_profile
+        if payload and payload.risk_profile
+        else current_user.risk_profile
     )
 
     # Get AI recommendation (anonymized - no PII sent)

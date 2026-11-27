@@ -60,9 +60,7 @@ async def seed():
             y, m = shift_month(today.year, today.month, offset)
             for trx in sample_transactions:
                 day = min(trx["day"], 28)
-                trx_date = date(y, m, day)
-                if trx_date > today:
-                    trx_date = today
+                trx_date = min(date(y, m, day), today)
 
                 session.add(
                     Transaction(

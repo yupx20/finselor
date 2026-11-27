@@ -1,7 +1,6 @@
 """Security utilities: JWT tokens and bcrypt password hashing."""
 
 from datetime import datetime, timedelta, timezone
-from typing import Optional
 
 import bcrypt
 from jose import JWTError, jwt
@@ -28,7 +27,10 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
         return False
 
 
-def create_access_token(subject: str, expires_delta: Optional[timedelta] = None) -> str:
+def create_access_token(
+    subject: str,
+    expires_delta: timedelta | None = None,
+) -> str:
     """Create a JWT access token."""
     now = datetime.now(timezone.utc)
     expire = now + (
@@ -47,11 +49,13 @@ def create_access_token(subject: str, expires_delta: Optional[timedelta] = None)
     )
 
 
-def decode_access_token(token: str) -> Optional[str]:
+def decode_access_token(token: str) -> str | None:
     """Decode a JWT access token and return the subject (user ID)."""
     try:
         payload = jwt.decode(
-            token, settings.JWT_SECRET_KEY, algorithms=[settings.JWT_ALGORITHM]
+            token,
+            settings.JWT_SECRET_KEY,
+            algorithms=[settings.JWT_ALGORITHM],
         )
         return payload.get("sub")
     except JWTError:

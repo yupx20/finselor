@@ -32,7 +32,7 @@ def generate_csv(transactions: list[dict]) -> io.StringIO:
 def generate_xlsx(transactions: list[dict], month: int, year: int) -> io.BytesIO:
     """Generate a styled XLSX file from transaction data."""
     wb = openpyxl.Workbook()
-    ws = wb.active
+    ws = wb.active or wb.create_sheet()
     ws.title = f"Transactions {year}-{month:02d}"
 
     # Styles
@@ -87,7 +87,7 @@ def generate_xlsx(transactions: list[dict], month: int, year: int) -> io.BytesIO
             trx_type,
             t.get("category_name", ""),
             float(amount),
-            t.get("notes", ""),
+            t.get("notes") or "",
         ]
 
         for col_idx, value in enumerate(row_data, 1):

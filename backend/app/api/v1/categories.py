@@ -6,11 +6,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_current_user
 from app.core.database import get_db
-from app.schemas.category import CategoryResponse
-
-# Import model
 from app.models.category import Category
 from app.models.user import User
+from app.schemas.category import CategoryResponse
 
 router = APIRouter(prefix="/categories", tags=["Categories"])
 
