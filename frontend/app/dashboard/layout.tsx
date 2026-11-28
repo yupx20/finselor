@@ -9,12 +9,12 @@ import { useToast } from "@/components/Toast";
 import { ConfirmDialog } from "@/components/Modal";
 import {
   BrandMark,
+  CompassIcon,
   DashboardIcon,
   DownloadIcon,
   LogOutIcon,
   PiggyBankIcon,
   RefreshIcon,
-  SparklesIcon,
   WalletIcon,
 } from "@/components/Icons";
 
@@ -22,7 +22,7 @@ const NAV_ITEMS = [
   { href: "/dashboard", label: "Dashboard", shortLabel: "Home", Icon: DashboardIcon },
   { href: "/dashboard/transactions", label: "Transactions", shortLabel: "Cashflow", Icon: WalletIcon },
   { href: "/dashboard/savings", label: "Savings Goals", shortLabel: "Savings", Icon: PiggyBankIcon },
-  { href: "/dashboard/advisor", label: "AI Advisor", shortLabel: "Advisor", Icon: SparklesIcon },
+  { href: "/dashboard/advisor", label: "AI Advisor", shortLabel: "Advisor", Icon: CompassIcon },
   { href: "/dashboard/export", label: "Export Data", shortLabel: "Export", Icon: DownloadIcon },
 ] as const;
 
@@ -82,9 +82,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             <div>
               <span className="text-lg font-bold tracking-tight block leading-none" style={{ color: "var(--color-accent)" }}>
                 Finselor
-              </span>
-              <span className="text-[11px]" style={{ color: "var(--color-text-muted)" }}>
-                {DATA_MODE === "local" ? "Demo Mode" : "Live API"}
               </span>
             </div>
           </Link>

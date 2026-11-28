@@ -19,10 +19,9 @@ import {
 import { useToast } from "@/components/Toast";
 import { MonthPicker } from "@/components/MonthPicker";
 import {
+  CompassIcon,
   HistoryIcon,
   RefreshIcon,
-  ShieldIcon,
-  SparklesIcon,
 } from "@/components/Icons";
 
 const RISK_PROFILES: RiskProfile[] = ["Conservative", "Moderate", "Aggressive"];
@@ -128,7 +127,7 @@ export default function AdvisorPage() {
         <div>
           <h1 className="text-2xl font-bold tracking-tight">AI Investment Advisor</h1>
           <p className="text-sm mt-0.5" style={{ color: "var(--color-text-secondary)" }}>
-            Simulate asset allocations based on your monthly surplus and risk tolerance
+            Asset allocation based on your monthly surplus and risk profile
           </p>
         </div>
         <MonthPicker
@@ -182,7 +181,7 @@ export default function AdvisorPage() {
             ) : data ? (
               <RefreshIcon size={16} />
             ) : (
-              <SparklesIcon size={16} />
+              <CompassIcon size={16} />
             )}
             <span>
               {loading
@@ -208,30 +207,13 @@ export default function AdvisorPage() {
         </div>
       )}
 
-      {/* Initial CTA */}
+      {/* Initial Empty State */}
       {!data && !loading && (
-        <div
-          className="glass-card p-8 sm:p-10 text-center relative overflow-hidden"
-          style={{ border: "1px solid var(--color-ai-border)" }}
-        >
-          <div className="absolute top-0 left-0 right-0 h-1" style={{ background: "var(--gradient-primary)" }} />
-          <div
-            className="w-14 h-14 rounded-2xl mx-auto mb-4 flex items-center justify-center"
-            style={{ background: "var(--color-ai-bg)", color: "var(--color-accent)" }}
-          >
-            <SparklesIcon size={28} />
-          </div>
-          <h2 className="text-xl font-semibold mb-2">Ready to allocate your monthly surplus?</h2>
-          <p className="text-sm mb-5 max-w-lg mx-auto" style={{ color: "var(--color-text-secondary)" }}>
-            Choose a risk profile above and generate a diversified allocation across stocks, mutual funds, bonds, emergency reserves, forex, and crypto.
+        <div className="glass-card p-8 text-center">
+          <h2 className="text-base font-semibold mb-1.5">No allocation generated yet</h2>
+          <p className="text-sm max-w-md mx-auto" style={{ color: "var(--color-text-muted)" }}>
+            Select a risk profile and month above, then generate a recommended portfolio split based on your monthly surplus.
           </p>
-          <div
-            className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs"
-            style={{ background: "var(--color-surface-100)", color: "var(--color-text-muted)" }}
-          >
-            <ShieldIcon size={14} style={{ color: "var(--color-accent)" }} />
-            <span>Privacy-first: Only anonymized surplus & risk level are analyzed</span>
-          </div>
         </div>
       )}
 

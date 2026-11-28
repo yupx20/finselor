@@ -25,9 +25,7 @@ import {
 } from "@/lib/utils";
 import { MonthPicker } from "@/components/MonthPicker";
 import {
-  PiggyBankIcon,
   PlusIcon,
-  SparklesIcon,
   TrendingDownIcon,
   TrendingUpIcon,
   WalletIcon,
@@ -141,7 +139,7 @@ export default function DashboardPage() {
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Financial Overview</h1>
           <p className="text-sm mt-0.5" style={{ color: "var(--color-text-secondary)" }}>
-            {getMonthLabel(summary.month, summary.year)} · {summary.transaction_count} transactions
+            {getMonthLabel(summary.month, summary.year)} ({summary.transaction_count} transactions)
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
@@ -228,46 +226,6 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      {/* Quick Shortcuts */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <Link
-          href="/dashboard/transactions"
-          className="glass-card px-4 py-3 flex items-center gap-3 hover:translate-y-[-1px]"
-        >
-          <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={{ background: "var(--color-surface-100)", color: "var(--color-accent)" }}>
-            <WalletIcon size={16} />
-          </div>
-          <div>
-            <div className="text-sm font-semibold">Manage Cashflow</div>
-            <div className="text-xs" style={{ color: "var(--color-text-muted)" }}>Filter, search & log entries</div>
-          </div>
-        </Link>
-        <Link
-          href="/dashboard/savings"
-          className="glass-card px-4 py-3 flex items-center gap-3 hover:translate-y-[-1px]"
-        >
-          <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={{ background: "var(--color-surface-100)", color: "var(--color-accent)" }}>
-            <PiggyBankIcon size={16} />
-          </div>
-          <div>
-            <div className="text-sm font-semibold">Savings Targets</div>
-            <div className="text-xs" style={{ color: "var(--color-text-muted)" }}>Track goals & add deposits</div>
-          </div>
-        </Link>
-        <Link
-          href="/dashboard/advisor"
-          className="glass-card px-4 py-3 flex items-center gap-3 hover:translate-y-[-1px]"
-        >
-          <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={{ background: "var(--color-ai-bg)", color: "var(--color-ai)" }}>
-            <SparklesIcon size={16} />
-          </div>
-          <div>
-            <div className="text-sm font-semibold">AI Investment Plan</div>
-            <div className="text-xs" style={{ color: "var(--color-text-muted)" }}>Allocate {formatCompact(Math.max(0, surplus))} surplus</div>
-          </div>
-        </Link>
-      </div>
-
       {/* Charts Row */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* 6-Month Cashflow Trend */}
@@ -314,7 +272,7 @@ export default function DashboardPage() {
             <div>
               <h2 className="text-lg font-semibold">Category Breakdown</h2>
               <p className="text-xs" style={{ color: "var(--color-text-muted)" }}>
-                {breakdownMode === "EXPENSE" ? "Where your money goes" : "Where your income comes from"}
+                {breakdownMode === "EXPENSE" ? "Expense share by category" : "Income share by category"}
               </p>
             </div>
             <div
@@ -431,7 +389,7 @@ export default function DashboardPage() {
             className="text-sm font-semibold hover:underline"
             style={{ color: "var(--color-accent)" }}
           >
-            View All →
+            View all
           </Link>
         </div>
 
@@ -457,7 +415,7 @@ export default function DashboardPage() {
                     <div className="text-sm font-semibold truncate">{trx.category.name}</div>
                     <div className="text-xs truncate" style={{ color: "var(--color-text-muted)" }}>
                       {formatDateShort(trx.trx_date)}
-                      {trx.notes ? ` · ${trx.notes}` : ""}
+                      {trx.notes ? `, ${trx.notes}` : ""}
                     </div>
                   </div>
                   <div

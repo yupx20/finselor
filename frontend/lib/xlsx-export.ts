@@ -147,7 +147,7 @@ export function buildXlsxBlob(
   const rowsXml: string[] = [];
 
   rowsXml.push(
-    `<row r="1">${inlineCell("A1", `Finselor — Transaction Report (${period})`, 1)}</row>`
+    `<row r="1">${inlineCell("A1", `Finselor Transaction Report (${period})`, 1)}</row>`
   );
 
   const headers = ["Date", "Type", "Category", "Amount (IDR)", "Notes"];

@@ -179,7 +179,7 @@ export default function SavingsPage() {
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Savings Goals</h1>
           <p className="text-sm mt-0.5" style={{ color: "var(--color-text-secondary)" }}>
-            Set clear milestones and track every deposit toward your targets
+            Track targets and deposits
           </p>
         </div>
         <button type="button" onClick={openCreate} className="btn-primary inline-flex items-center gap-2">
@@ -328,7 +328,7 @@ export default function SavingsPage() {
                     color: achieved ? "var(--color-income)" : "var(--color-text-secondary)",
                   }}
                 >
-                  {achieved ? "Goal achieved!" : `${formatCurrency(remaining)} remaining`}
+                  {achieved ? "Completed" : `${formatCurrency(remaining)} remaining`}
                 </div>
 
                 <div className="flex gap-2 mt-auto">

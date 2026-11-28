@@ -11,7 +11,7 @@ import {
 } from "@/lib/utils";
 import { useToast } from "@/components/Toast";
 import { MonthPicker } from "@/components/MonthPicker";
-import { DownloadIcon, ShieldIcon } from "@/components/Icons";
+import { DownloadIcon } from "@/components/Icons";
 
 export default function ExportPage() {
   const { toast } = useToast();
@@ -86,7 +86,7 @@ export default function ExportPage() {
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Export Data</h1>
           <p className="text-sm mt-0.5" style={{ color: "var(--color-text-secondary)" }}>
-            Download clean monthly transaction reports in Excel or CSV format
+            Download monthly transactions in Excel or CSV format
           </p>
         </div>
         <MonthPicker
@@ -162,20 +162,6 @@ export default function ExportPage() {
             </div>
           </div>
 
-          <div
-            className="p-3.5 rounded-xl text-xs flex items-start gap-2.5"
-            style={{
-              background: "var(--color-ai-bg)",
-              border: "1px solid var(--color-ai-border)",
-              color: "var(--color-text-secondary)",
-            }}
-          >
-            <ShieldIcon size={16} className="shrink-0 mt-0.5" style={{ color: "var(--color-accent)" }} />
-            <span>
-              Dates are ISO-normalized, categories match master data, and currency amounts are validated before export.
-            </span>
-          </div>
-
           <button
             type="button"
             onClick={() => void handleExport()}
@@ -201,7 +187,7 @@ export default function ExportPage() {
             <div>
               <h2 className="text-lg font-semibold">Report Preview</h2>
               <p className="text-xs" style={{ color: "var(--color-text-muted)" }}>
-                {getMonthLabel(month, year)} · {previewTotal} {previewTotal === 1 ? "record" : "records"}
+                {getMonthLabel(month, year)} ({previewTotal} {previewTotal === 1 ? "record" : "records"})
               </p>
             </div>
           </div>
@@ -252,7 +238,7 @@ export default function ExportPage() {
                         <div className="font-medium truncate">{item.category.name}</div>
                         <div className="text-xs truncate" style={{ color: "var(--color-text-muted)" }}>
                           {formatDateShort(item.trx_date)}
-                          {item.notes ? ` · ${item.notes}` : ""}
+                          {item.notes ? `, ${item.notes}` : ""}
                         </div>
                       </div>
                       <div

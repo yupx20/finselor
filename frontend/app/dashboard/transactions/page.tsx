@@ -411,7 +411,9 @@ export default function TransactionsPage() {
                           {formatCurrency(Number(trx.amount))}
                         </td>
                         <td style={{ color: "var(--color-text-muted)", maxWidth: 260 }}>
-                          <span className="truncate block">{trx.notes || "—"}</span>
+                          <span className="truncate block">
+                            {trx.notes || <span style={{ opacity: 0.55 }}>None</span>}
+                          </span>
                         </td>
                         <td>
                           <div className="flex gap-1">
@@ -459,7 +461,7 @@ export default function TransactionsPage() {
                       </div>
                       <div className="text-xs mt-1 truncate" style={{ color: "var(--color-text-muted)" }}>
                         {formatDate(trx.trx_date)}
-                        {trx.notes ? ` · ${trx.notes}` : ""}
+                        {trx.notes ? `, ${trx.notes}` : ""}
                       </div>
                     </div>
                     <div className="text-right shrink-0">

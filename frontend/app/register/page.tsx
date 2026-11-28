@@ -56,33 +56,33 @@ export default function RegisterPage() {
 
   return (
     <div
-      className="min-h-screen flex items-center justify-center px-4 py-10"
+      className="min-h-screen flex flex-col justify-between px-4 py-8"
       style={{
         background:
-          "radial-gradient(circle at top left, rgba(79, 125, 78, 0.12), transparent 45%), linear-gradient(135deg, #F8F7F3 0%, #F2EFE6 100%)",
+          "radial-gradient(circle at top left, rgba(79, 125, 78, 0.1), transparent 45%), linear-gradient(135deg, #F8F7F3 0%, #F2EFE6 100%)",
       }}
     >
-      <div className="w-full max-w-md animate-fade-in">
-        <div className="text-center mb-6">
-          <div
-            className="inline-flex items-center justify-center w-14 h-14 rounded-2xl mb-3 text-white"
-            style={{
-              background: "var(--gradient-primary)",
-              boxShadow: "var(--shadow-glow-blue)",
-            }}
-          >
-            <BrandMark size={26} />
+      <div className="flex-1 flex items-center justify-center">
+        <div className="w-full max-w-md animate-fade-in">
+          <div className="text-center mb-6">
+            <div
+              className="inline-flex items-center justify-center w-12 h-12 rounded-2xl mb-3 text-white"
+              style={{
+                background: "var(--gradient-primary)",
+                boxShadow: "var(--shadow-glow-blue)",
+              }}
+            >
+              <BrandMark size={24} />
+            </div>
+            <h1 className="text-2xl font-bold tracking-tight" style={{ color: "var(--color-accent)" }}>
+              Finselor
+            </h1>
+            <p className="text-sm mt-1" style={{ color: "var(--color-text-secondary)" }}>
+              Create your account
+            </p>
           </div>
-          <h1 className="text-2xl font-bold tracking-tight" style={{ color: "var(--color-accent)" }}>
-            Join Finselor
-          </h1>
-          <p className="text-sm mt-1" style={{ color: "var(--color-text-secondary)" }}>
-            Set up your personal finance workspace in seconds
-          </p>
-        </div>
 
-        <div className="glass-card p-7 sm:p-8">
-          <h2 className="text-lg font-semibold mb-5">Create your account</h2>
+          <div className="glass-card p-7 sm:p-8">
 
           {error && (
             <div
@@ -110,7 +110,7 @@ export default function RegisterPage() {
                 id="register-name"
                 type="text"
                 className="input-field"
-                placeholder="Alex Morgan"
+                placeholder="Full name"
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
                 required
@@ -228,8 +228,13 @@ export default function RegisterPage() {
               Sign in
             </Link>
           </div>
+          </div>
         </div>
       </div>
+
+      <footer className="pt-6 text-center text-xs" style={{ color: "var(--color-text-muted)" }}>
+        &copy; {new Date().getFullYear()} Yud. All rights reserved.
+      </footer>
     </div>
   );
 }
