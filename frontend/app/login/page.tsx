@@ -190,7 +190,7 @@ export default function LoginPage() {
       </div>
 
       <footer className="pt-6 text-center text-xs" style={{ color: "var(--color-text-muted)" }}>
-        &copy; {new Date().getFullYear()} Yud. All rights reserved.
+        &copy; {new Date().getFullYear()} yupx20. All rights reserved.
       </footer>
     </div>
   );
