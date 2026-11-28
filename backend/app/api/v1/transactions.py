@@ -6,7 +6,7 @@ from datetime import date
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import selectinload
+from sqlalchemy.orm import contains_eager, selectinload
 
 from app.api.deps import get_current_user
 from app.core.database import get_db
@@ -40,7 +40,6 @@ async def list_transactions(
     query = (
         select(Transaction)
         .join(Category, Transaction.category_id == Category.id)
-        .options(selectinload(Transaction.category))
         .where(Transaction.user_id == current_user.id)
     )
 
@@ -68,15 +67,25 @@ async def list_transactions(
             or_(Transaction.notes.ilike(pattern), Category.name.ilike(pattern))
         )
 
-    count_query = select(func.count()).select_from(query.subquery())
-    total = (await db.execute(count_query)).scalar() or 0
-
-    query = (
-        query.order_by(Transaction.trx_date.desc())
+    paged_query = (
+        query.add_columns(func.count(Transaction.id).over().label("total_count"))
+        .options(contains_eager(Transaction.category))
+        .order_by(Transaction.trx_date.desc(), Transaction.id.desc())
         .offset((page - 1) * per_page)
         .limit(per_page)
     )
-    transactions = (await db.execute(query)).scalars().all()
+    rows = (await db.execute(paged_query)).all()
+
+    if rows:
+        transactions = [row[0] for row in rows]
+        total = int(rows[0].total_count)
+    else:
+        transactions = []
+        if page == 1:
+            total = 0
+        else:
+            count_query = select(func.count()).select_from(query.subquery())
+            total = (await db.execute(count_query)).scalar() or 0
 
     return TransactionListResponse(
         items=[TransactionResponse.model_validate(t) for t in transactions],
