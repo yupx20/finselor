@@ -3,6 +3,7 @@
 import json
 import logging
 from decimal import Decimal
+from typing import TypedDict
 
 import httpx
 
@@ -14,6 +15,7 @@ settings = get_settings()
 GEMINI_ENDPOINT = (
     "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
 )
+FALLBACK_GEMINI_MODELS = ("gemini-2.5-flash", "gemini-flash-latest")
 
 
 def _build_prompt(surplus: Decimal, risk_profile: str) -> str:
@@ -70,34 +72,55 @@ async def get_ai_recommendation(surplus: Decimal, risk_profile: str) -> dict:
     if not settings.GEMINI_API_KEY:
         return _get_fallback_recommendation(surplus, risk_profile)
 
-    try:
-        prompt = _build_prompt(surplus, risk_profile)
-        url = GEMINI_ENDPOINT.format(model=settings.GEMINI_MODEL)
-        async with httpx.AsyncClient(timeout=15.0) as client:
-            response = await client.post(
-                url,
-                params={"key": settings.GEMINI_API_KEY},
-                json={
-                    "contents": [{"parts": [{"text": prompt}]}],
-                    "generationConfig": {"responseMimeType": "application/json"},
-                },
-            )
-            response.raise_for_status()
-            payload = response.json()
+    prompt = _build_prompt(surplus, risk_profile)
+    candidate_models = list(dict.fromkeys([settings.GEMINI_MODEL, *FALLBACK_GEMINI_MODELS]))
 
-        candidates = payload.get("candidates", [])
-        text = candidates[0]["content"]["parts"][0]["text"]
-        return _parse_gemini_json(text)
+    try:
+        async with httpx.AsyncClient(timeout=12.0) as client:
+            for model_name in candidate_models:
+                url = GEMINI_ENDPOINT.format(model=model_name)
+                try:
+                    response = await client.post(
+                        url,
+                        params={"key": settings.GEMINI_API_KEY},
+                        json={
+                            "contents": [{"parts": [{"text": prompt}]}],
+                            "generationConfig": {
+                                "responseMimeType": "application/json",
+                                "temperature": 0.9,
+                            },
+                        },
+                    )
+                    response.raise_for_status()
+                    payload = response.json()
+                    candidates = payload.get("candidates", [])
+                    text = candidates[0]["content"]["parts"][0]["text"]
+                    return _parse_gemini_json(text)
+                except Exception as model_exc:
+                    logger.warning("Gemini model %s failed: %s", model_name, model_exc)
     except Exception as exc:
         logger.error("Gemini API error: %s", exc)
-        return _get_fallback_recommendation(surplus, risk_profile)
+
+    return _get_fallback_recommendation(surplus, risk_profile)
+
+
+class _FallbackAllocationTemplate(TypedDict):
+    asset_class: str
+    percentage: int
+    rationale: str
+
+
+class _FallbackProfile(TypedDict):
+    allocations: list[_FallbackAllocationTemplate]
+    market_analysis: str
+    risk_notes: str
 
 
 def _get_fallback_recommendation(surplus: Decimal, risk_profile: str) -> dict:
     """Generate a rule-based fallback recommendation when AI is unavailable."""
     surplus_float = float(surplus)
 
-    profiles = {
+    profiles: dict[str, _FallbackProfile] = {
         "Conservative": {
             "allocations": [
                 {"asset_class": "Bonds", "percentage": 30, "rationale": "Stable fixed-income for capital preservation"},
@@ -137,10 +160,15 @@ def _get_fallback_recommendation(surplus: Decimal, risk_profile: str) -> dict:
     }
 
     profile = profiles.get(risk_profile, profiles["Moderate"])
-    allocs = [dict(item) for item in profile["allocations"]]
-
-    for alloc in allocs:
-        alloc["amount"] = round(surplus_float * alloc["percentage"] / 100, 2)
+    allocs: list[dict[str, str | int | float]] = [
+        {
+            "asset_class": item["asset_class"],
+            "percentage": item["percentage"],
+            "rationale": item["rationale"],
+            "amount": round(surplus_float * item["percentage"] / 100, 2),
+        }
+        for item in profile["allocations"]
+    ]
 
     return {
         "allocations": allocs,
