@@ -24,10 +24,12 @@ import {
   SearchIcon,
   TrashIcon,
   WalletIcon,
+  XIcon,
 } from "@/components/Icons";
 
 const QUICK_AMOUNTS = [50_000, 100_000, 500_000, 1_000_000];
 const PER_PAGE = 15;
+const MONTH_CACHE_LIMIT = 100;
 
 export default function TransactionsPage() {
   const { toast } = useToast();
@@ -38,12 +40,16 @@ export default function TransactionsPage() {
   const [filterType, setFilterType] = useState<TransactionType | "">("");
   const [filterCategoryId, setFilterCategoryId] = useState<number | "">("");
   const [searchQuery, setSearchQuery] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [page, setPage] = useState(1);
 
-  const [transactions, setTransactions] = useState<Transaction[]>([]);
+  const [monthItems, setMonthItems] = useState<Transaction[]>([]);
+  const [isServerPaged, setIsServerPaged] = useState(false);
+  const [serverItems, setServerItems] = useState<Transaction[]>([]);
+  const [serverTotal, setServerTotal] = useState(0);
   const [categories, setCategories] = useState<Category[]>([]);
-  const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [filtering, setFiltering] = useState(false);
 
   // Modal state
   const [showModal, setShowModal] = useState(false);
@@ -60,26 +66,38 @@ export default function TransactionsPage() {
   const [deleteTarget, setDeleteTarget] = useState<Transaction | null>(null);
   const [deleting, setDeleting] = useState(false);
 
-  const loadTransactions = useCallback(async () => {
+  const loadMonthData = useCallback(async () => {
     setLoading(true);
     try {
       const res = await finselorApi.transactions.list({
-        page,
-        per_page: PER_PAGE,
+        page: 1,
+        per_page: MONTH_CACHE_LIMIT,
         month,
         year,
-        trx_type: filterType,
-        category_id: filterCategoryId === "" ? undefined : filterCategoryId,
-        search: searchQuery,
       });
-      setTransactions(res.items);
-      setTotal(res.total);
+      if (res.total <= MONTH_CACHE_LIMIT) {
+        setMonthItems(res.items);
+        setIsServerPaged(false);
+      } else {
+        setIsServerPaged(true);
+        const filtered = await finselorApi.transactions.list({
+          page,
+          per_page: PER_PAGE,
+          month,
+          year,
+          trx_type: filterType,
+          category_id: filterCategoryId === "" ? undefined : filterCategoryId,
+          search: debouncedSearch,
+        });
+        setServerItems(filtered.items);
+        setServerTotal(filtered.total);
+      }
     } catch (err: unknown) {
       toast(getErrorMessage(err, "Failed to load transactions"), "error");
     } finally {
       setLoading(false);
     }
-  }, [page, month, year, filterType, filterCategoryId, searchQuery, toast]);
+  }, [month, year, page, filterType, filterCategoryId, debouncedSearch, toast]);
 
   useEffect(() => {
     let active = true;
@@ -95,21 +113,34 @@ export default function TransactionsPage() {
   }, []);
 
   useEffect(() => {
+    const timer = setTimeout(() => {
+      if (isServerPaged && debouncedSearch !== searchQuery) {
+        setFiltering(true);
+      }
+      setDebouncedSearch(searchQuery);
+    }, 280);
+    return () => clearTimeout(timer);
+  }, [searchQuery, debouncedSearch, isServerPaged]);
+
+  useEffect(() => {
     let active = true;
     finselorApi.transactions
       .list({
-        page,
-        per_page: PER_PAGE,
+        page: 1,
+        per_page: MONTH_CACHE_LIMIT,
         month,
         year,
-        trx_type: filterType,
-        category_id: filterCategoryId === "" ? undefined : filterCategoryId,
-        search: searchQuery,
       })
       .then((res) => {
         if (!active) return;
-        setTransactions(res.items);
-        setTotal(res.total);
+        if (res.total <= MONTH_CACHE_LIMIT) {
+          setMonthItems(res.items);
+          setIsServerPaged(false);
+        } else {
+          setIsServerPaged(true);
+          setServerItems(res.items.slice(0, PER_PAGE));
+          setServerTotal(res.total);
+        }
       })
       .catch((err: unknown) => {
         if (active) toast(getErrorMessage(err, "Failed to load transactions"), "error");
@@ -120,7 +151,68 @@ export default function TransactionsPage() {
     return () => {
       active = false;
     };
-  }, [page, month, year, filterType, filterCategoryId, searchQuery, toast]);
+  }, [month, year, toast]);
+
+  useEffect(() => {
+    if (!isServerPaged) return;
+    let active = true;
+    finselorApi.transactions
+      .list({
+        page,
+        per_page: PER_PAGE,
+        month,
+        year,
+        trx_type: filterType,
+        category_id: filterCategoryId === "" ? undefined : filterCategoryId,
+        search: debouncedSearch,
+      })
+      .then((res) => {
+        if (!active) return;
+        setServerItems(res.items);
+        setServerTotal(res.total);
+      })
+      .catch((err: unknown) => {
+        if (active) toast(getErrorMessage(err, "Failed to load transactions"), "error");
+      })
+      .finally(() => {
+        if (active) setFiltering(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [isServerPaged, page, month, year, filterType, filterCategoryId, debouncedSearch, toast]);
+
+  const localFiltered = useMemo(() => {
+    if (isServerPaged) return [];
+    const q = searchQuery.trim().toLowerCase();
+    return monthItems.filter((t) => {
+      if (filterType && t.category.trx_type !== filterType) return false;
+      if (filterCategoryId !== "" && t.category_id !== filterCategoryId) return false;
+      if (q) {
+        const inNotes = (t.notes ?? "").toLowerCase().includes(q);
+        const inCategory = t.category.name.toLowerCase().includes(q);
+        if (!inNotes && !inCategory) return false;
+      }
+      return true;
+    });
+  }, [isServerPaged, monthItems, filterType, filterCategoryId, searchQuery]);
+
+  const transactions = useMemo(() => {
+    if (isServerPaged) return serverItems;
+    const start = (page - 1) * PER_PAGE;
+    return localFiltered.slice(start, start + PER_PAGE);
+  }, [isServerPaged, serverItems, localFiltered, page]);
+
+  const total = isServerPaged ? serverTotal : localFiltered.length;
+  const hasActiveFilters = filterType !== "" || filterCategoryId !== "" || searchQuery.trim() !== "";
+
+  const resetFilters = () => {
+    setFilterType("");
+    setFilterCategoryId("");
+    setSearchQuery("");
+    setDebouncedSearch("");
+    setPage(1);
+  };
 
   const filteredModalCategories = useMemo(
     () => categories.filter((c) => c.trx_type === formType),
@@ -191,7 +283,7 @@ export default function TransactionsPage() {
       }
 
       setShowModal(false);
-      await loadTransactions();
+      await loadMonthData();
     } catch (err: unknown) {
       setFormError(getErrorMessage(err, "Failed to save transaction"));
     } finally {
@@ -206,7 +298,7 @@ export default function TransactionsPage() {
       await finselorApi.transactions.remove(deleteTarget.id);
       toast("Transaction deleted");
       setDeleteTarget(null);
-      await loadTransactions();
+      await loadMonthData();
     } catch (err: unknown) {
       toast(getErrorMessage(err, "Failed to delete transaction"), "error");
     } finally {
@@ -231,6 +323,7 @@ export default function TransactionsPage() {
             month={month}
             year={year}
             onChange={(m, y) => {
+              setLoading(true);
               setMonth(m);
               setYear(y);
               setPage(1);
@@ -264,6 +357,7 @@ export default function TransactionsPage() {
                   key={opt.label}
                   type="button"
                   onClick={() => {
+                    if (isServerPaged) setFiltering(true);
                     setFilterType(opt.value);
                     setFilterCategoryId("");
                     setPage(1);
@@ -285,7 +379,7 @@ export default function TransactionsPage() {
             <div className="relative flex-1">
               <SearchIcon
                 size={15}
-                className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                className="absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
                 style={{ color: "var(--color-text-muted)" }}
               />
               <input
@@ -295,18 +389,47 @@ export default function TransactionsPage() {
                   setSearchQuery(e.target.value);
                   setPage(1);
                 }}
+                onKeyDown={(e) => {
+                  if (e.key === "Escape" && searchQuery) {
+                    setSearchQuery("");
+                    setDebouncedSearch("");
+                    setPage(1);
+                  }
+                }}
                 placeholder="Search notes or category..."
-                className="input-field pl-9"
+                aria-label="Search transactions"
+                className="input-field pl-10 pr-9"
               />
+              {filtering ? (
+                <div
+                  className="spinner absolute right-3 top-1/2 -translate-y-1/2"
+                  style={{ width: 14, height: 14, borderWidth: 2 }}
+                />
+              ) : searchQuery ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchQuery("");
+                    setDebouncedSearch("");
+                    setPage(1);
+                  }}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-md hover:bg-black/5 transition-colors cursor-pointer"
+                  style={{ color: "var(--color-text-muted)" }}
+                  aria-label="Clear search"
+                >
+                  <XIcon size={14} />
+                </button>
+              ) : null}
             </div>
 
             <select
               value={filterCategoryId}
               onChange={(e) => {
+                if (isServerPaged) setFiltering(true);
                 setFilterCategoryId(e.target.value ? Number(e.target.value) : "");
                 setPage(1);
               }}
-              className="select-field sm:w-48"
+              className="select-field sm:w-52"
               aria-label="Filter by category"
             >
               <option value="">All Categories</option>
@@ -365,12 +488,20 @@ export default function TransactionsPage() {
               No transactions match this filter
             </p>
             <p className="text-sm mb-5">
-              Try clearing your search or adding a new entry for {getMonthLabel(month, year)}.
+              {hasActiveFilters
+                ? "Try clearing your search or category filter."
+                : `Add a new entry for ${getMonthLabel(month, year)}.`}
             </p>
-            <button type="button" onClick={openCreate} className="btn-primary inline-flex items-center gap-2">
-              <PlusIcon size={16} />
-              Add Transaction
-            </button>
+            {hasActiveFilters ? (
+              <button type="button" onClick={resetFilters} className="btn-secondary inline-flex items-center gap-2">
+                Clear Filters
+              </button>
+            ) : (
+              <button type="button" onClick={openCreate} className="btn-primary inline-flex items-center gap-2">
+                <PlusIcon size={16} />
+                Add Transaction
+              </button>
+            )}
           </div>
         ) : (
           <>
@@ -512,7 +643,10 @@ export default function TransactionsPage() {
             <div className="flex gap-2">
               <button
                 type="button"
-                onClick={() => setPage(Math.max(1, page - 1))}
+                onClick={() => {
+                  if (isServerPaged) setFiltering(true);
+                  setPage(Math.max(1, page - 1));
+                }}
                 disabled={page === 1}
                 className="btn-secondary text-xs px-3 py-1.5"
               >
@@ -520,7 +654,10 @@ export default function TransactionsPage() {
               </button>
               <button
                 type="button"
-                onClick={() => setPage(Math.min(totalPages, page + 1))}
+                onClick={() => {
+                  if (isServerPaged) setFiltering(true);
+                  setPage(Math.min(totalPages, page + 1));
+                }}
                 disabled={page === totalPages}
                 className="btn-secondary text-xs px-3 py-1.5"
               >

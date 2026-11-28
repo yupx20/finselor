@@ -103,6 +103,8 @@ body {
   background: var(--color-accent);
 }
 
+/* ===== COMPONENT CLASSES ===== */
+@layer components {
 /* ===== GLASS CARD ===== */
 .glass-card {
   background: var(--color-bg-card);
@@ -403,4 +405,5 @@ body {
   .modal-content {
     padding: 22px;
   }
+}
 }
